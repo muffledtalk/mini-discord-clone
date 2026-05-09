@@ -1,0 +1,75 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="app">
+    <!-- Servers bar -->
+    <div class="servers">
+        <div style="width:48px;height:48px;background:#5865f2;border-radius:50%;margin:8px auto;display:flex;align-items:center;justify-content:center;color:white;font-weight:bold;cursor:pointer;">MD</div>
+    </div>
+
+    <!-- Channels sidebar -->
+    <div class="sidebar">
+        <div style="padding:16px;background:#2f3136;border-bottom:2px solid #202225;">
+            <strong>General Server</strong>
+        </div>
+        <div style="padding:8px 16px;color:#96989d;">TEXT CHANNELS</div>
+        <div onclick="joinRoom('general')" style="padding:8px 16px;cursor:pointer;background:#393c43;"># general</div>
+        <div onclick="joinRoom('memes')" style="padding:8px 16px;cursor:pointer;"># memes</div>
+    </div>
+
+    <!-- Main chat -->
+    <div class="chat">
+        <div class="header">
+            <strong># general</strong>
+            <div style="margin-left:auto;">Logged in as <strong>{{ username }}</strong> <a href="{{ url_for('logout') }}" style="color:#ff5555;margin-left:20px;">Logout</a></div>
+        </div>
+        <div id="messages" class="messages"></div>
+        <div class="input-area">
+            <input id="messageInput" type="text" placeholder="Message #general" onkeypress="if(event.key === 'Enter') sendMessage()">
+        </div>
+    </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.5/socket.io.js"></script>
+<script>
+const socket = io();
+let currentRoom = 'general';
+
+function joinRoom(room) {
+    socket.emit('leave', {room: currentRoom});
+    currentRoom = room;
+    socket.emit('join', {room: room});
+    document.querySelector('.header strong').textContent = '# ' + room;
+    document.getElementById('messages').innerHTML = '';
+}
+
+function sendMessage() {
+    const input = document.getElementById('messageInput');
+    const text = input.value.trim();
+    if (text) {
+        socket.emit('message', {room: currentRoom, text: text});
+        input.value = '';
+    }
+}
+
+socket.on('message', function(data) {
+    const msgDiv = document.createElement('div');
+    msgDiv.className = 'message';
+    msgDiv.innerHTML = `<span class="username">${data.username}</span> <span class="time">${data.time}</span><br>${data.text}`;
+    document.getElementById('messages').appendChild(msgDiv);
+    document.getElementById('messages').scrollTop = 999999;
+});
+
+socket.on('status', function(data) {
+    const msgDiv = document.createElement('div');
+    msgDiv.style.color = '#72767d';
+    msgDiv.textContent = data.msg;
+    document.getElementById('messages').appendChild(msgDiv);
+    document.getElementById('messages').scrollTop = 999999;
+});
+
+// Join default room on load
+window.onload = () => {
+    socket.emit('join', {room: 'general'});
+};
+</script>
+{% endblock %}
